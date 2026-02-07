@@ -1,9 +1,9 @@
-FROM ubuntu:24.04
+FROM alpine:3.23.3
 
-RUN apt-get update && apt-get install -y curl
+RUN apk --no-cache add curl
 
 COPY init.sh /app/init.sh
 
 RUN ["chmod", "+x", "/app/init.sh"]
 
-CMD ["bash", "/app/init.sh"]
+CMD ["sh", "/app/init.sh"]

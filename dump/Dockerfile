@@ -1,6 +1,6 @@
-FROM ubuntu:24.04
+FROM alpine:3.23.3
 
-RUN apt-get update && apt-get install -y curl
+RUN apk --no-cache add bash curl grep coreutils
 
 COPY dump.sh /app/dump.sh
 
