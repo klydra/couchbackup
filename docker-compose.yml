@@ -1,0 +1,107 @@
+name: ${COUCHDB_HOST}
+services:
+  couchdb:
+    container_name: ${COUCHDB_HOST}
+    hostname: ${COUCHDB_HOST}
+    image: couchdb:3.5.0
+    networks:
+      - caddy
+      - couchdb
+    expose:
+      - ${COUCHDB_PORT}
+    environment:
+      - TZ=Europe/Berlin
+      - COUCHDB_USER=${COUCHDB_USERNAME}
+      - COUCHDB_PASSWORD=${COUCHDB_PASSWORD}
+    volumes:
+      - couchdb_data:/opt/couchdb/data
+      - couchdb_config:/opt/couchdb/etc/local.d
+    restart: unless-stopped
+
+  init:
+    container_name: "${COUCHDB_HOST}_init"
+    build:
+      context: ./init
+      dockerfile: Dockerfile
+      labels:
+        org.opencontainers.image.source: "https://github.com/klydra/couchbackup"
+        org.opencontainers.image.version: "0.0.0"
+        org.opencontainers.image.description: "Run the official vrtmrz/obsidian-livesync Initialization Script on the CouchDB container"
+    image: ghcr.io/klydra/couchbackup/couchdb_init:0.0.0
+    networks:
+      - couchdb
+    depends_on:
+      - couchdb
+    environment:
+      - COUCHDB_USERNAME=${COUCHDB_USERNAME}
+      - COUCHDB_PASSWORD=${COUCHDB_PASSWORD}
+      - COUCHDB_HOST=${COUCHDB_HOST}
+      - COUCHDB_PORT=${COUCHDB_PORT}
+      - COUCHDB_DATABASE=${COUCHDB_DATABASE}
+    profiles:
+      - init
+    restart: "no"
+
+  backup:
+    container_name: "${COUCHDB_HOST}_backup"
+    build:
+      context: ./backup
+      dockerfile: Dockerfile
+      labels:
+        org.opencontainers.image.source: "https://github.com/klydra/couchbackup"
+        org.opencontainers.image.version: "0.0.0"
+        org.opencontainers.image.description: "Run the @cloudant/couchbackup cli in a container to backup the CouchDB container"
+    image: ghcr.io/klydra/couchbackup/couchdb_backup:0.0.0
+    command:
+      [
+        "bunx",
+        "couchbackup",
+        "--url",
+        "http://${COUCHDB_USERNAME}:${COUCHDB_PASSWORD}@${COUCHDB_HOST}:${COUCHDB_PORT}",
+        "--db",
+        "${COUCHDB_DATABASE}",
+        "--output",
+        "/backup/${BACKUP_FILE}",
+      ]
+    networks:
+      - couchdb
+    depends_on:
+      - couchdb
+    volumes:
+      - ${BACKUP_DESTINATION}:/backup
+    profiles:
+      - backup
+    restart: "no"
+
+  restore:
+    container_name: "${COUCHDB_HOST}_restore"
+    image: ghcr.io/klydra/couchbackup/couchdb_backup:0.0.0
+    command:
+      [
+        "cat",
+        "/backup/${BACKUP_FILE}",
+        "|",
+        "couchrestore",
+        "--url",
+        "http://${COUCHDB_USERNAME}:${COUCHDB_PASSWORD}@${COUCHDB_HOST}:${COUCHDB_PORT}",
+        "--db",
+        "${COUCHDB_DATABASE}",
+      ]
+    networks:
+      - couchdb
+    depends_on:
+      - couchdb
+    volumes:
+      - ${BACKUP_DESTINATION}:/backup
+    profiles:
+      - restore
+    restart: "no"
+
+volumes:
+  couchdb_data:
+  couchdb_config:
+
+networks:
+  couchdb:
+  caddy:
+    external: true
