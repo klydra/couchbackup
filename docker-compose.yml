@@ -45,23 +45,16 @@ services:
   backup:
     container_name: "${COUCHDB_HOST}_backup"
     build:
-      context: ./backup
+      context: ./dump
       dockerfile: Dockerfile
       labels:
         org.opencontainers.image.source: "https://github.com/klydra/couchbackup"
         org.opencontainers.image.version: "0.0.0"
         org.opencontainers.image.description: "Run the @cloudant/couchbackup cli in a container to backup the CouchDB container"
-    image: ghcr.io/klydra/couchbackup/couchdb_backup:0.0.0
+    image: ghcr.io/klydra/couchbackup/couchdb_dump:0.0.0
     command:
       [
-        "bunx",
-        "couchbackup",
-        "--url",
-        "http://${COUCHDB_USERNAME}:${COUCHDB_PASSWORD}@${COUCHDB_HOST}:${COUCHDB_PORT}",
-        "--db",
-        "${COUCHDB_DATABASE}",
-        "--output",
-        "/backup/${BACKUP_FILE}",
+        "rm -f /backup/${BACKUP_FILE} && /app/dump.sh -b -H ${COUCHDB_HOST} -d ${COUCHDB_DATABASE} -f /backup/${BACKUP_FILE} -P ${COUCHDB_PORT} -u ${COUCHDB_USERNAME} -p ${COUCHDB_PASSWORD}",
       ]
     networks:
       - couchdb
@@ -75,17 +68,10 @@ services:
 
   restore:
     container_name: "${COUCHDB_HOST}_restore"
-    image: ghcr.io/klydra/couchbackup/couchdb_backup:0.0.0
+    image: ghcr.io/klydra/couchbackup/couchdb_dump:0.0.0
     command:
       [
-        "cat",
-        "/backup/${BACKUP_FILE}",
-        "|",
-        "couchrestore",
-        "--url",
-        "http://${COUCHDB_USERNAME}:${COUCHDB_PASSWORD}@${COUCHDB_HOST}:${COUCHDB_PORT}",
-        "--db",
-        "${COUCHDB_DATABASE}",
+        "/app/dump.sh -r -H ${COUCHDB_HOST} -d ${COUCHDB_DATABASE} -f /backup/${BACKUP_FILE} -P ${COUCHDB_PORT} -u ${COUCHDB_USERNAME} -p ${COUCHDB_PASSWORD}",
       ]
     networks:
       - couchdb
