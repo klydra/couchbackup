@@ -1,8 +1,8 @@
 # couchbackup
 
 A collection of small scripts in containers to backup and restore a CouchDB database.
-Initialization of the database Initialization Script of [obsidian-livesync][https://github.com/vrtmrz/obsidian-livesync] on the couchdb database.
-Backup and Restore is done by the [couchdb-dump][https://github.com/danielebailo/couchdb-dump] cli script, that backs up the couchdb database with attachments to a single file while the database keeps running.
+Initialization of the database Initialization Script of [obsidian-livesync](https://github.com/vrtmrz/obsidian-livesync) on the couchdb database.
+Backup and Restore is done by the [couchdb-dump](https://github.com/danielebailo/couchdb-dump) cli script, that backs up the couchdb database with attachments to a single file while the database keeps running.
 
 ## Usage
 
